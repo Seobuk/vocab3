@@ -865,3 +865,31 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 .legend .sk-k { display: inline-block; width: 16px; height: 0; border-top: 2.2px solid var(--primary); margin-right: 5px; vertical-align: 3px; }
 .legend .sk-k.est { border-top-style: dashed; opacity: .7; }
 .sk-help-b p { margin: 10px 0; line-height: 1.6; font-size: 14px; }
+
+/* v2.42 발표 쉐도잉 */
+.topbar .sh-cnt { min-width: 42px; text-align: right; padding-right: 8px; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.topbar .sh-cnt small { color: var(--muted); font-weight: 600; }
+.sh { gap: 12px; padding-top: 8px; }
+.sh-set { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 14px; }
+.sh-set span { color: var(--muted); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sh-grp button { flex: none; padding: 8px 11px; }
+.sh-chips { display: flex; gap: 8px; }
+.sh-card { padding: 16px; gap: 10px; touch-action: auto; max-width: none; max-height: none; overflow: visible; will-change: auto; }   /* 학습 카드와 달리 밀지 않고 스크롤만 */
+.sh-card.playing { box-shadow: 0 0 0 2px var(--primary), var(--shadow); }
+.sh-card .card-top { display: flex; gap: 6px; align-items: center; }
+.tag.sh-aug { color: #B45309; background: rgba(245, 158, 11, .15); }
+.sh-en { text-align: left; font-size: 20px; line-height: 1.45; font-weight: 700; color: var(--text); padding: 2px 0; }
+.sh-ko { font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+.sh-src { font-size: 12px; color: var(--muted); }
+.sh-done.on { background: var(--primary-soft); color: var(--primary-ink); }
+.sh-ctl { display: flex; gap: 8px; }
+.sh-ctl .btn { flex: none; width: 64px; }
+.sh-ctl .sh-play { flex: 1; width: auto; font-size: 16px; }
+.sh-opt { display: flex; align-items: center; gap: 10px; }
+.sh-opt > span { flex: none; width: 78px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.sh-opt .seg { flex: 1; }
+.sh-list { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.sh-li { display: flex; gap: 10px; align-items: baseline; text-align: left; padding: 9px 6px; border-radius: 10px; font-size: 13.5px; line-height: 1.4; color: var(--text); }
+.sh-li.on { background: var(--primary-soft); }
+.sh-li.dn .sh-li-e { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(0, 0, 0, .25); }
+.sh-li-n { flex: none; width: 24px; text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }

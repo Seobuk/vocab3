@@ -3,7 +3,7 @@
   'use strict';
 
   var KEY = 'vocab3.state.v1';
-  var APP_VERSION = '2.41';
+  var APP_VERSION = '2.42';
   var STAGE_SHORT = { 0: '대기', 1: '1단계', 2: '2단계', 3: '3단계', 4: '졸업' };
   var STAGE_NAME = { 0: '대기 단어', 1: '새 단어장', 2: '외운 단어장', 3: '완전 암기장', 4: '졸업' };
   var STAGE_COLOR = { 0: 'var(--s0)', 1: 'var(--s1)', 2: 'var(--s2)', 3: 'var(--s3)', 4: 'var(--s4)' };
@@ -546,7 +546,7 @@
   }
   function defaultState() {
     var st = defaultSettings(); st.audio = defaultAudio(); st.talk = defaultTalk(); st.tour = {};   // v2.32 기능 안내: 새로 설치하면 빈 기록 → 화면마다 처음 한 번
-    return { v: 1, words: [], settings: st, lastDailyDate: null, studyDays: {}, createdAt: Date.now(), yt: [], usage: {}, sentBox: [], dlg: [], hist: {}, histEst: 1 };
+    return { v: 1, words: [], settings: st, lastDailyDate: null, studyDays: {}, createdAt: Date.now(), yt: [], usage: {}, sentBox: [], dlg: [], hist: {}, histEst: 1, shadow: shDefault() };
   }
   function mkWord(o) {
     var now = Date.now();
@@ -578,6 +578,7 @@
     s.settings.talk = tk;
     if (!Array.isArray(s.talkLog)) s.talkLog = [];
     s.dlg = (Array.isArray(s.dlg) ? s.dlg : []).map(dlgClean).filter(Boolean);   // v2.35 다이얼로그
+    s.shadow = shClean(s.shadow);   // v2.42 발표 쉐도잉 기록 (외움 표시·설정)
     s.settings.profile = String(s.settings.profile || '');
     // v2.2 유튜브 쉐도잉 — 백업 파일에서 들어올 수 있으니 모양을 검사해 정리한다
     s.yt = (Array.isArray(s.yt) ? s.yt : []).filter(function (r) { return r && typeof r.id === 'string' && /^[A-Za-z0-9_-]{11}$/.test(r.vid); });
@@ -782,6 +783,7 @@
     var cur = current();
     if (cur.view !== 'ytv') ytStopPlayer();   // 영상 화면을 떠나면 멈춘다 (유튜브 정책: 안 보이는 곳에서 재생 금지)
     if (cur.view !== 'dlgv') dlgStop();   // 다이얼로그 화면을 떠나면 읽기도 멈춘다
+    if (cur.view !== 'shadow') shStop();   // v2.42 쉐도잉 화면을 떠나면 멈춘다
     bridge.setRotate(cur.view === 'ytv');   // 가로 회전은 영상 화면에서만 (왼쪽 영상 · 오른쪽 스크립트)
     $$('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + cur.view); });
     var showTab = ['home', 'list', 'edit', 'import', 'settings', 'stats'].indexOf(cur.view) >= 0;
@@ -1209,6 +1211,7 @@
       '<button class="review-btn" style="--c:var(--s2)" data-action="start" data-stage="2"' + (c[2] ? '' : ' disabled') + '><span class="dot"></span><div><div class="rb-t">2단계 복습</div></div><span class="rb-n">' + c[2] + '</span><span class="chev">›</span></button>' +
       '<button class="review-btn" style="--c:var(--s3)" data-action="start" data-stage="3"' + (c[3] ? '' : ' disabled') + '><span class="dot"></span><div><div class="rb-t">3단계 최종 점검</div></div><span class="rb-n">' + c[3] + '</span><span class="chev">›</span></button>' +
       '<button class="review-btn" style="--c:var(--s4)" data-action="sent"' + (sn ? '' : ' disabled') + '><span class="dot"></span><div><div class="rb-t">영어 문장 공부</div></div><span class="rb-n">' + sn + '</span><span class="chev">›</span></button>' +
+      '<button class="review-btn" style="--c:var(--s4)" data-action="shadow"' + (shCount() ? '' : ' disabled') + '><span class="dot"></span><div><div class="rb-t">발표 쉐도잉</div></div><span class="rb-n">' + shCount() + '</span><span class="chev">›</span></button>' +
       '<div class="row"><button class="btn" data-action="list" data-stage="0">대기 ' + c[0] + '개</button><button class="btn" data-action="list-starred">★ 중요 ' + starCount() + '개</button><button class="btn" data-action="list" data-stage="4">졸업 ' + c[4] + '개</button></div>' +
       '</div>';
     $('#view-home').innerHTML = html;
@@ -1839,7 +1842,7 @@
   /* ================= 사용 기록 (v2.13) =================
      앱이 화면에 떠 있는 시간을 날짜·기능별로 쌓는다 (화면이 꺼지거나 앱이 내려가면 멈춤 — 백그라운드 듣기 복습은 안 셈).
      S.usage['YYYY-MM-DD'] = { t: 총 ms, f: { 기능: ms }, c: { sent·yt·talk: 횟수 } } — 판정한 카드 수는 studyDays */
-  var USE_FEAT = { study: 'study', summary: 'study', sent: 'sent', talk: 'talk', chat: 'talk', dlg: 'talk', dlgv: 'talk', yt: 'yt', ytv: 'yt', audio: 'audio' };   // 나머지(홈·단어장·추가·설정·통계) = etc
+  var USE_FEAT = { study: 'study', summary: 'study', sent: 'sent', shadow: 'sent', talk: 'talk', chat: 'talk', dlg: 'talk', dlgv: 'talk', yt: 'yt', ytv: 'yt', audio: 'audio' };   // 나머지(홈·단어장·추가·설정·통계) = etc
   var USE_ORDER = [['study', '단어 학습'], ['sent', '문장 공부'], ['talk', '회화 연습'], ['yt', '유튜브'], ['audio', '듣기 복습'], ['etc', '홈·단어장·설정']];
   var USE = { f: null, at: 0, paused: false, saved: 0 }, useSel = null;   // useSel: 통계에서 고른 날
   function useDay() { var d = localDate(); return S.usage[d] || (S.usage[d] = { t: 0, f: {}, c: {} }); }
@@ -2782,9 +2785,131 @@
     if (DP.one) { dlgStop(); return; }
     DP.i++; dlgLine();
   }
+  /* ---------------- v2.42 발표 쉐도잉 (사용자 요청) ---------------- */
+  // 학회 발표에서 모은 문장(assets/shadow_data.js · 녹음 원본은 앱에 넣지 않는다)을 폰 TTS로 한 문장씩 읽고, 따라 말할 틈을 준 뒤 반복·다음 문장.
+  // 저장하는 건 기록뿐: S.shadow = { done: {문장id: 외운 시각}, rate, rep, gap, grp, only, ko, set, pos: {세트id: 지금 문장id} } (문장 데이터는 앱에 들어 있다)
+  var SH_GROUPS = [['all', '전체'], ['open', '시작'], ['motive', '배경'], ['method', '방법'], ['result', '결과'], ['flow', '전환'], ['close', '마무리'], ['qa', '질의응답'], ['chair', '진행']];
+  var SH_RATES = [0.6, 0.75, 0.9, 1], SH_REPS = [1, 2, 3], SH_GAPS = [[0, '없음'], [1, '1배'], [1.5, '1.5배']];
+  var SHP = null, shTok = 0;   // 재생 중 { tok, rep, uid, timer }
+  function shDefault() { return { done: {}, rate: 0.75, rep: 2, gap: 1, grp: 'all', only: false, ko: true, set: 'h26', pos: {} }; }
+  function shGroupName(g) { for (var i = 0; i < SH_GROUPS.length; i++) if (SH_GROUPS[i][0] === g) return SH_GROUPS[i][1]; return ''; }
+  function shClean(o) {   // 백업·다른 폰 동기화에서 올 수 있어 모양을 검사한다
+    var d = shDefault(), r = shDefault();
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return d;
+    if (o.done && typeof o.done === 'object' && !Array.isArray(o.done)) for (var k in o.done) { var t = Number(o.done[k]); if (t > 0 && isFinite(t)) r.done[k] = t; }
+    if (SH_RATES.indexOf(o.rate) >= 0) r.rate = o.rate;
+    if (SH_REPS.indexOf(o.rep) >= 0) r.rep = o.rep;
+    if (o.gap === 0 || o.gap === 1 || o.gap === 1.5) r.gap = o.gap;
+    if (typeof o.grp === 'string' && shGroupName(o.grp)) r.grp = o.grp;
+    r.only = o.only === true; r.ko = o.ko !== false;
+    if (typeof o.set === 'string' && o.set) r.set = o.set;
+    if (o.pos && typeof o.pos === 'object' && !Array.isArray(o.pos)) for (var p in o.pos) if (typeof o.pos[p] === 'string') r.pos[p] = o.pos[p];
+    return r;
+  }
+  function shSet() { var a = window.SHADOW_SETS || []; for (var i = 0; i < a.length; i++) if (a[i].id === S.shadow.set) return a[i]; return a[0] || null; }
+  function shCount() { var s = shSet(); return s ? s.items.length : 0; }
+  function shList() {
+    var s = shSet(), g = S.shadow.grp, only = S.shadow.only; if (!s) return [];
+    return s.items.filter(function (x) { return (g === 'all' || x.g === g) && (!only || !S.shadow.done[x.id]); });
+  }
+  function shIdx(list) {
+    var s = shSet(), id = s && S.shadow.pos[s.id];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return i;
+    return 0;
+  }
+  function shSetPos(item) { var s = shSet(); if (s && item) S.shadow.pos[s.id] = item.id; }
+  function shCurItem() { var l = shList(); return l[shIdx(l)] || null; }
+  RENDER.shadow = function () {
+    shStop(true);
+    var set = shSet(), sh = S.shadow, v = $('#view-shadow');
+    var top = '<div class="topbar"><button class="icon-btn" data-action="back" aria-label="뒤로">' + ICON_BACK + '</button><span class="title">발표 쉐도잉</span><span class="sh-cnt" id="shCount"></span></div>';
+    if (!set || !set.items.length) { v.innerHTML = top + '<div class="empty">쉐도잉할 문장이 아직 없어요</div>'; return; }
+    var nd = set.items.filter(function (x) { return sh.done[x.id]; }).length;
+    function seg(act, arr, cur, lab) {
+      return '<div class="seg">' + arr.map(function (a) { var val = a[0], on = val === cur; return '<button class="' + (on ? 'on' : '') + '" data-action="' + act + '" data-v="' + val + '">' + esc(lab ? lab(a) : a[1]) + '</button>'; }).join('') + '</div>';
+    }
+    v.innerHTML = top + '<div class="wrap sh">' +
+      '<div class="sh-set"><b>' + esc(set.title) + '</b><span>외움 ' + nd + ' / ' + set.items.length + '</span></div>' +
+      '<div class="seg sh-grp">' + SH_GROUPS.map(function (a) { return '<button class="' + (a[0] === sh.grp ? 'on' : '') + '" data-action="sh-grp" data-v="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="sh-chips"><button class="chip' + (sh.only ? ' on' : '') + '" data-action="sh-only">안 외운 것만</button><button class="chip' + (sh.ko ? ' on' : '') + '" data-action="sh-ko">해석 보기</button></div>' +
+      '<div id="shCard"></div>' +
+      '<div class="sh-ctl"><button class="btn" data-action="sh-prev" aria-label="이전 문장">◀</button><button class="btn primary sh-play" id="shPlay" data-action="sh-play">▶ 재생</button><button class="btn" data-action="sh-next" aria-label="다음 문장">▶▶</button></div>' +
+      '<div class="sh-opt"><span>속도</span>' + seg('sh-rate', SH_RATES.map(function (r) { return [r, r + '배']; }), sh.rate) + '</div>' +
+      '<div class="sh-opt"><span>반복</span>' + seg('sh-rep', SH_REPS.map(function (r) { return [r, r + '번']; }), sh.rep) + '</div>' +
+      '<div class="sh-opt"><span>따라 말할 틈</span>' + seg('sh-gap', SH_GAPS, sh.gap) + '</div>' +
+      '<div class="sh-list" id="shList"></div>' +
+      '</div>';
+    shPaint(true);
+  };
+  function shPaint(list) {   // 카드·번호·재생 버튼만 다시 그린다 (재생 중에도 화면 전체를 다시 그리지 않음 — render() 는 읽기를 멈춘다)
+    var l = shList(), i = shIdx(l), x = l[i], c = $('#shCard'); if (!c) return;
+    var n = $('#shCount'); if (n) n.innerHTML = l.length ? (i + 1) + '<small> / ' + l.length + '</small>' : '';
+    if (!x) c.innerHTML = '<div class="empty">' + (S.shadow.only ? '이 묶음은 다 외웠어요 🎉 "안 외운 것만"을 끄면 다시 볼 수 있어요' : '이 묶음에는 문장이 없어요') + '</div>';
+    else {
+      var dn = !!S.shadow.done[x.id];
+      c.innerHTML = '<div class="card sh-card' + (SHP ? ' playing' : '') + '">' +
+        '<div class="card-top"><span class="tag theme">' + esc(shGroupName(x.g)) + '</span>' + (x.aug ? '<span class="tag sh-aug" title="녹음이 잘려 학회 프로그램으로 보강한 문장">보강</span>' : '') + '<span class="tag pos">#' + esc(x.rec) + '</span></div>' +
+        '<button class="sh-en" data-action="sh-say">' + esc(x.e) + '</button>' +
+        (S.shadow.ko ? '<div class="sh-ko">' + esc(x.k) + '</div>' : '') +
+        '<div class="sh-src">' + esc(x.sp) + ' · ' + esc(x.ss) + '</div>' +
+        '<button class="btn block sh-done' + (dn ? ' on' : '') + '" data-action="sh-done">' + (dn ? '✓ 외웠어요' : '외웠어요로 표시') + '</button></div>';
+    }
+    var b = $('#shPlay'); if (b) b.innerHTML = SHP ? '❚❚ 멈춤' : '▶ 재생';
+    if (list) {
+      var L = $('#shList'); if (L) L.innerHTML = l.map(function (y, k) { return '<button class="sh-li' + (k === i ? ' on' : '') + (S.shadow.done[y.id] ? ' dn' : '') + '" data-action="sh-pick" data-id="' + esc(y.id) + '"><span class="sh-li-n">' + (k + 1) + '</span><span class="sh-li-e">' + esc(y.e) + '</span></button>'; }).join('');
+    } else $$('#shList .sh-li').forEach(function (el) { var on = el.getAttribute('data-id') === (x && x.id); el.classList.toggle('on', on); if (on && SHP) try { el.scrollIntoView({ block: 'nearest' }); } catch (e) { } });
+  }
+  // 재생: 문장을 rep 번, 매번 읽고 나서 '따라 말할 틈'(읽는 데 걸릴 시간 × gap)을 쉬고, 다 하면 다음 문장. 끝 문장 뒤에는 멈춘다.
+  function shPlay() {
+    var x = shCurItem(); if (!x) return;
+    shStop(true); bridge.stop();
+    SHP = { tok: ++shTok, rep: 0, uid: '', timer: 0 };
+    bridge.keepOn(true); useCount('sent');
+    shPaint(); shSay();
+  }
+  function shSay() {
+    var x = shCurItem(); if (!SHP || !x) { shStop(); return; }
+    var rate = S.shadow.rate, tok = SHP.tok, rep = SHP.rep;
+    SHP.uid = 'sh' + tok + '_' + rep;
+    bridge.speakAs(x.e, rate, '', 1, SHP.uid);   // 폰 TTS · 설정에서 고른 기본 목소리
+    clearTimeout(SHP.timer);
+    SHP.timer = setTimeout(function () { if (SHP && SHP.tok === tok && SHP.rep === rep) shSpoke(); }, 5000 + x.e.length * 110 / rate);   // 끝 신호가 안 와도 멈추지 않게
+  }
+  function shGapMs(e, rate) { return Math.round((600 + e.split(/\s+/).length * 380) / rate * S.shadow.gap); }
+  function shSpoke() {
+    var x = shCurItem(); if (!SHP || !x) { shStop(); return; }
+    clearTimeout(SHP.timer);
+    var tok = SHP.tok, wait = Math.max(450, shGapMs(x.e, S.shadow.rate));
+    SHP.uid = '';
+    SHP.timer = setTimeout(function () {
+      if (!SHP || SHP.tok !== tok) return;
+      SHP.rep++;
+      if (SHP.rep < S.shadow.rep) { shSay(); return; }
+      var l = shList(), i = shIdx(l);
+      if (i + 1 >= l.length) { shStop(); toast('마지막 문장까지 읽었어요'); return; }
+      shSetPos(l[i + 1]); save(); SHP.rep = 0; shPaint(); shSay();
+    }, wait);
+  }
+  function shStop(quiet) {
+    if (!SHP) return;
+    clearTimeout(SHP.timer); SHP = null;
+    bridge.keepOn(!!ytKeep);
+    if (!quiet) bridge.stop();
+    shPaint();
+  }
+  function shGo(step) {
+    var l = shList(); if (!l.length) return;
+    var i = shIdx(l) + step;
+    if (i < 0) { toast('첫 문장이에요'); return; }
+    if (i >= l.length) { toast('마지막 문장이에요'); return; }
+    var was = !!SHP; shStop(); shSetPos(l[i]); save(); shPaint();
+    if (was) shPlay();
+  }
+  function shSegOn(el) { $$('button', el.parentNode).forEach(function (b) { b.classList.toggle('on', b === el); }); }   // 설정 칸만 바꾼다 (재생은 계속)
   window.onSpoke = function (uid) {
     if (localSpeech && localSpeech.uid === uid) { localSpeechNext(); return; }
     if (voiceLocal && voiceLocal.id === uid) { voiceLocal.done(); return; }
+    if (SHP && SHP.uid && SHP.uid === uid) { shSpoke(); return; }   // v2.42 발표 쉐도잉
     if (!DP || DP.uid !== uid) return;
     clearTimeout(DP.timer); var tok = DP.tok;
     DP.timer = setTimeout(function () { if (DP && DP.tok === tok) dlgNext(); }, 450);   // 줄 사이 숨 한 번
@@ -4341,6 +4466,33 @@
   /* ================= actions ================= */
   var ACTIONS = {
     'back': function () { back(); },
+    // v2.42 발표 쉐도잉
+    'shadow': function () { go('shadow'); },
+    'sh-play': function () { if (SHP) shStop(); else shPlay(); },
+    'sh-say': function () { var x = shCurItem(); if (!x) return; shStop(true); bridge.speakAs(x.e, S.shadow.rate, '', 1, 'shone'); },
+    'sh-prev': function () { shGo(-1); },
+    'sh-next': function () { shGo(1); },
+    'sh-pick': function (el) {
+      var id = el.getAttribute('data-id'), l = shList();
+      for (var i = 0; i < l.length; i++) if (l[i].id === id) {
+        var was = !!SHP; shStop(); shSetPos(l[i]); save(); shPaint();
+        if (was) shPlay(); else bridge.speakAs(l[i].e, S.shadow.rate, '', 1, 'shone');
+        try { $('#view-shadow').scrollTop = 0; } catch (e) { }
+        return;
+      }
+    },
+    'sh-done': function () {
+      var l = shList(), i = shIdx(l), x = l[i]; if (!x) return;
+      if (S.shadow.done[x.id]) delete S.shadow.done[x.id];
+      else { S.shadow.done[x.id] = Date.now(); bridge.vibrate(8); if (S.shadow.only) shSetPos(l[i + 1] || l[i - 1]); }   // 안 외운 것만 볼 때는 다음 문장으로
+      save(); var was = !!SHP; RENDER.shadow(); if (was) shPlay();
+    },
+    'sh-grp': function (el) { S.shadow.grp = el.getAttribute('data-v'); save(); RENDER.shadow(); },
+    'sh-only': function () { S.shadow.only = !S.shadow.only; save(); RENDER.shadow(); },
+    'sh-ko': function (el) { S.shadow.ko = !S.shadow.ko; save(); el.classList.toggle('on', S.shadow.ko); shPaint(); },
+    'sh-rate': function (el) { S.shadow.rate = Number(el.getAttribute('data-v')); save(); shSegOn(el); },
+    'sh-rep': function (el) { S.shadow.rep = Number(el.getAttribute('data-v')); save(); shSegOn(el); },
+    'sh-gap': function (el) { S.shadow.gap = Number(el.getAttribute('data-v')); save(); shSegOn(el); },
     'home': function () { goTab('home'); },
     'tab': function (el) { goTab(el.getAttribute('data-tab')); },
     'start': function (el) { startSession(Number(el.getAttribute('data-stage'))); },
@@ -4967,7 +5119,7 @@
     if (sheetOpen && $('#sheet .voice-list')) openVoiceSheet();
   };
   window.onAppResume = function () { if (stale()) { location.reload(); return; } USE.paused = false; useTick(); updCheck(false); if (current() && current().view === 'home') RENDER.home(); };
-  window.onAppPause = function () { cancelTap(); voiceStop(); dlgStop(); useTick(); USE.paused = true; USE.f = null; saveNow(); syncNow(); if (YTV) YTV.pending = null; if (YTP) { try { YTP.pauseVideo(); } catch (e) { } } };
+  window.onAppPause = function () { cancelTap(); voiceStop(); dlgStop(); shStop(); useTick(); USE.paused = true; USE.f = null; saveNow(); syncNow(); if (YTV) YTV.pending = null; if (YTP) { try { YTP.pauseVideo(); } catch (e) { } } };
   document.addEventListener('visibilitychange', function () { if (document.hidden) { cancelTap(); saveNow(); } else window.onAppResume(); });
   window.addEventListener('pagehide', function () { cancelTap(); saveNow(); });
 
