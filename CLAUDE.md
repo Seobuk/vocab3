@@ -154,6 +154,7 @@
     Playwright(navigator.webdriver)에선 `window.__tourTest` 일 때만 — 테스트 `tools/test_tour.js`(화면마다 걷기·스크린샷 build/shots/tour/). 결과 화면(summary)은 축하 연출을 가려서 안내 없음.
     안내가 생기면서 화면 속 사용법 문구(홈 팁 카드·학습 카드 아래 제스처 줄·유튜브 .yt-hint·설정 사용법 카드 등)는 뺐다(사용자 요청) — 새 설명은 문구 대신 TOURS 에.
 - `assets/words.js` — 기본 단어 200개 `[단어, 품사, 뜻, 예문, 해석, 테마]`.
+- `assets/shadow_data.js` — v2.42 발표 쉐도잉 문장 `window.SHADOW_SETS`. 직접 고치지 말고 `tools/shadow/*.tsv` 를 고친 뒤 `python3 tools/make_shadow.py`. 문장 id = 녹음번호 + 영어 해시(외움 표시 유지). 기록은 `S.shadow` (`shClean` 으로 모양 검사).
 - `tools/test_*.js`, `tools/shots.js` — Playwright UI 테스트 (Gemini·음성인식은 stub). 스크린샷 `build/shots/`.
 - `docs/` — GitHub Pages 랜딩페이지 https://seobuk.github.io/vocab3/ (main 브랜치 /docs, 빌드 없음: index.html · style.css · main.js(GSAP ScrollTrigger·Pretendard·Phosphor 는 jsDelivr) · assets/),
   **개인정보처리방침 원본 = `docs/privacy.html`** (권한·외부 전송이 바뀌면 여기를 갱신 — store/privacy_policy.html 은 이 주소로 넘기기만 함). 기능이 크게 바뀌면 랜딩 문구·스크린샷(docs/assets/shots)도.
