@@ -3,7 +3,7 @@
 박진영식 3단계 단어장(새 단어장 → 외운 단어장 → 완전 암기장 → 졸업) 영어 단어 학습 안드로이드 앱 + AI 회화 연습(v2.38: 무료 Gemini 키 먼저 → 안 되면 OpenRouter, 유튜브 정리는 Gemini 만).
 공개 저장소 github.com/Seobuk/vocab3 (소스 MIT · 배포 APK 는 NewPipeExtractor 때문에 GPL-3.0 — THIRD_PARTY_NOTICES.md).
 상용 금지는 GPL 과 충돌해서 걸 수 없다 → README 에 "상업적 이용 자제" 부탁 문구만 (사용자 결정 2026-09-25, 법적 효력 없음). 배포는 GitHub Releases 의 APK — 폰(Galaxy Z Fold)은 Obtainium 으로 자동 업데이트.
-**이 PC(윈도우)의 개발 에이전트가 개발·빌드·테스트·릴리스를 맡는다.** 현재 개발 버전 v2.41 (versionCode 65).
+**이 PC(윈도우)의 개발 에이전트가 개발·빌드·테스트·릴리스를 맡는다.** 현재 개발 버전 v2.43 (versionCode 67).
 
 ## 구조 (Gradle/Android Studio 없음 — 스크립트 빌드)
 - `AndroidManifest.xml` — versionCode / versionName. 릴리스마다 versionCode +1, versionName = 앱 버전 (`/ship` 이 해 줌).
@@ -205,3 +205,6 @@ npm test             # 전체 UI 테스트. 개별: node tools/test_v2.js
 - 학습 카드(가려진 예문도 두 번 톡이면 영어+해석만), 단어장 예문, 영어 노트, 유튜브 문장/단어, 받은 영상 좌우 두 번 톡에 적용. 뜻 칸·일반 버튼 등 두 번 톡 기능 없는 곳은 기존 즉시 동작.
 - pointerdown에서 둘째 누름 동안 첫 동작 timer 정지; pointercancel/메뉴/모달/화면 이동/백그라운드/중단 및 원래 DOM 제거 때 대기 동작 취소. 재생을 시작한 뒤 취소하는 방식이 아니라 시작 자체를 막아 AI 음성 요청도 생기지 않음.
 - 회귀 테스트 `tools/test_doubletap.js`: 음성·AI 호출·YouTube seek/play 횟수 0 확인, 싱글은 지연 후 1회 실행, 둘째 누름 유지·화면 이동 취소 확인.
+
+## v2.43 쉐도잉 화면 스크롤
+- `shPaint` 는 목록(#shList)의 지금 문장 표시(`.on`)만 바꾸고 스크롤하지 않는다. v2.42 는 재생 중 `scrollIntoView` 로 목록 줄을 따라가서, 다음 문장으로 넘어갈 때마다 위 카드가 화면 밖으로 밀렸다(사용자 보고). 다시 넣지 말 것 — 목록을 따라가게 하려면 카드를 고정(sticky)한 뒤에. 테스트 `tools/test_shadow.js` 의 "화면 안 내려감".

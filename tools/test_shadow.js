@@ -95,6 +95,22 @@ const eq = (name, got, want) => { const ok = JSON.stringify(got) === JSON.string
   await p.evaluate(() => { const s = window.__vocab.state(); delete s.shadow; window.__vocab.save(); }); await p.reload(); await p.waitForTimeout(300);
   eq('예전 버전 기록(쉐도잉 없음) → 기본값', await p.evaluate(() => window.__vocab.state().shadow.rate), 0.75);
 
+  // v2.43: 재생 중 다음 문장으로 넘어가도 화면이 목록 쪽으로 내려가지 않는다 (목록 줄 scrollIntoView 가 위 카드를 밀어 올렸다)
+  await p.click('.review-btn[data-action="shadow"]'); await p.waitForTimeout(150);
+  const scr = () => p.evaluate(() => Math.max(document.querySelector('#view-shadow').scrollTop, document.querySelector('#app').scrollTop, document.scrollingElement.scrollTop, window.scrollY));
+  await p.click('[data-action="sh-gap"][data-v="0"]'); await p.click('[data-action="sh-rep"][data-v="1"]');
+  eq('목록이 화면보다 길다 (스크롤 가능)', await p.evaluate(() => { const v = document.querySelector('#view-shadow'); return v.scrollHeight > v.clientHeight + 200; }), true);
+  const c0 = await p.textContent('#shCount');
+  await p.click('#shPlay'); await p.waitForTimeout(1800);
+  eq('자동으로 다음 문장으로 넘어감', await p.textContent('#shCount') !== c0, true);
+  eq('자동 다음: 화면 안 내려감', await scr(), 0);
+  await p.click('[data-action="sh-next"]'); await p.waitForTimeout(150); await p.click('[data-action="sh-next"]'); await p.waitForTimeout(150);
+  eq('재생 중 다음 버튼: 화면 안 내려감', await scr(), 0);
+  eq('포커스가 목록으로 안 감', await p.evaluate(() => !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#shList'))), true);
+  eq('목록의 지금 문장 표시는 따라감', await p.evaluate(() => { const on = document.querySelectorAll('#shList .sh-li.on'); return on.length === 1 && on[0].querySelector('.sh-li-e').textContent === document.querySelector('#shCard .sh-en').textContent; }), true);
+  await p.click('#shPlay'); await p.waitForTimeout(100);
+  await p.evaluate(() => window.__appBack()); await p.waitForTimeout(100);
+
   // 화면을 떠나면 멈춘다
   await p.click('.review-btn[data-action="shadow"]'); await p.waitForTimeout(150);
   await p.click('#shPlay'); await p.waitForTimeout(80);

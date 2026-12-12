@@ -3,7 +3,7 @@
   'use strict';
 
   var KEY = 'vocab3.state.v1';
-  var APP_VERSION = '2.42';
+  var APP_VERSION = '2.43';
   var STAGE_SHORT = { 0: '대기', 1: '1단계', 2: '2단계', 3: '3단계', 4: '졸업' };
   var STAGE_NAME = { 0: '대기 단어', 1: '새 단어장', 2: '외운 단어장', 3: '완전 암기장', 4: '졸업' };
   var STAGE_COLOR = { 0: 'var(--s0)', 1: 'var(--s1)', 2: 'var(--s2)', 3: 'var(--s3)', 4: 'var(--s4)' };
@@ -2857,7 +2857,7 @@
     var b = $('#shPlay'); if (b) b.innerHTML = SHP ? '❚❚ 멈춤' : '▶ 재생';
     if (list) {
       var L = $('#shList'); if (L) L.innerHTML = l.map(function (y, k) { return '<button class="sh-li' + (k === i ? ' on' : '') + (S.shadow.done[y.id] ? ' dn' : '') + '" data-action="sh-pick" data-id="' + esc(y.id) + '"><span class="sh-li-n">' + (k + 1) + '</span><span class="sh-li-e">' + esc(y.e) + '</span></button>'; }).join('');
-    } else $$('#shList .sh-li').forEach(function (el) { var on = el.getAttribute('data-id') === (x && x.id); el.classList.toggle('on', on); if (on && SHP) try { el.scrollIntoView({ block: 'nearest' }); } catch (e) { } });
+    } else $$('#shList .sh-li').forEach(function (el) { var on = el.getAttribute('data-id') === (x && x.id); el.classList.toggle('on', on); });   // v2.43: 목록 줄로 스크롤하지 않는다 — 재생 중 다음 문장으로 갈 때마다 화면이 목록 쪽으로 내려가 위 카드가 밀려 올라갔다(사용자 보고)
   }
   // 재생: 문장을 rep 번, 매번 읽고 나서 '따라 말할 틈'(읽는 데 걸릴 시간 × gap)을 쉬고, 다 하면 다음 문장. 끝 문장 뒤에는 멈춘다.
   function shPlay() {
